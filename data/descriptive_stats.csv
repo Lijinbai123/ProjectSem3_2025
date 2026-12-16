@@ -1,0 +1,4 @@
+Variable,Count,Mean,Std. dev.,Min,Median,Max,Range
+soil_moisture_pct,240,53.07,7.32,41.84,52.52,67.35,25.51
+temperature_c,240,23.32,2.27,19.76,23.4,27.46,7.7
+air_humidity_pct,240,57.16,4.03,49.7,56.93,65.14,15.44
