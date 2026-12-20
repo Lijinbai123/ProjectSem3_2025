@@ -3,4 +3,5 @@ __pycache__/
 .venv/
 venv/
 .DS_Store
-*.log
+*.logdata/raw_readings_2025_backup.csv
+data/raw_readings_2025_backup.csv

@@ -22,7 +22,7 @@ import pandas as pd
 from config import RAW_CSV, SAMPLE_MINUTES, SEED
 
 DAYS = 5
-START = "2025-11-11 08:00:00"
+START = "2026-12-09 08:00:00"
 STEPS_PER_DAY = 24 * 60 // SAMPLE_MINUTES
 
 
