@@ -2,7 +2,8 @@
 
 Architecture
 ------------
-One LSTM layer (16 hidden units) reads a sliding window of 12 samples
+One LSTM layer (24 hidden units, 1752 trainable parameters) reads a sliding
+window of 12 samples
 (6 hours) with three input channels (soil moisture, temperature, air
 humidity).  A fully connected head emits the whole 12-hour trajectory in a
 single forward pass (24 values at 30-minute resolution).

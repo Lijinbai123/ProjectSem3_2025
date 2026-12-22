@@ -1,3 +1,3 @@
 Model,Parameters,One-step MAE (pp),One-step RMSE (pp),One-step R2,12 h MAE (pp),12 h RMSE (pp),12 h R2
-Linear regression,-,0.042,0.0514,0.9988,0.2652,0.3252,0.9482
-LSTM,1752,0.0997,0.1153,0.9936,0.3174,0.3803,0.9264
+Linear regression,-,0.042,0.0509,0.9988,0.2634,0.3237,0.9487
+LSTM,1752,0.0989,0.1134,0.9938,0.3141,0.374,0.9288

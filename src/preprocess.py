@@ -2,7 +2,8 @@
 
 Pipeline
 --------
-1. flag outliers with a Hampel filter (rolling median + MAD, floor of 2 pp),
+1. flag outliers with a Hampel filter (rolling median + MAD, threshold floor
+   4x the robust step noise of each channel, never below 2 pp),
 2. rebuild a strict 30-minute time index and interpolate every hole,
 3. denoise with a 3-sample median filter followed by a 5-sample moving average,
 4. min-max scale every channel to [0, 1] and store the scaling parameters.
@@ -36,16 +37,21 @@ def load_raw() -> pd.DataFrame:
 
 def flag_outliers(frame: pd.DataFrame) -> tuple[pd.DataFrame, dict, dict]:
     """Hampel filter: a sample is an outlier if it deviates from the rolling
-    median by more than ``HAMPEL_SIGMA`` robust standard deviations."""
+    median by more than ``HAMPEL_SIGMA`` robust standard deviations. The
+    threshold floor is scaled per channel from its own 30-minute step noise, so
+    that the slow diurnal swing of the air channels is not mistaken for spikes.
+    """
     frame = frame.copy()
     counts = {}
     masks = {}
     for column in SERIES:
+        step = 1.4826 * float(np.median(np.abs(np.diff(frame[column].dropna()))))
+        floor = max(HAMPEL_FLOOR, 4.0 * step)
         median = frame[column].rolling(HAMPEL_WINDOW, center=True, min_periods=1).median()
         mad = (frame[column] - median).abs().rolling(
             HAMPEL_WINDOW, center=True, min_periods=1
         ).median()
-        threshold = (HAMPEL_SIGMA * 1.4826 * mad).clip(lower=HAMPEL_FLOOR)
+        threshold = (HAMPEL_SIGMA * 1.4826 * mad).clip(lower=floor)
         mask = (frame[column] - median).abs() > threshold
         counts[column] = int(mask.sum())
         masks[column] = mask.fillna(False)
