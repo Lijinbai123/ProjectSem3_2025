@@ -1,9 +1,30 @@
 # ProjectSem3 — Raspberry Pi Soil-Moisture Sensor and Humidity-Trend Prediction
 
-Semester 3 project: a Raspberry Pi with an FC-28 soil-moisture probe and a DHT22
-temperature/humidity sensor collects data from a potted plant, the log is
-cleaned, and two models (direct multi-horizon linear regression and a
-lightweight LSTM) predict soil moisture up to 12 hours ahead.
+Semester 3 project: a Raspberry Pi with an FC-28 soil-moisture probe (through an
+MCP3008 ADC) and a DHT22 temperature/humidity sensor monitors a potted plant for
+five days, the log is cleaned, and two models (direct multi-horizon linear
+regression and a lightweight LSTM) predict soil moisture up to 12 hours ahead.
+
+## Data provenance
+
+The log committed here is the reproducible **synthetic** log written by
+`src/simulate_data.py`. It uses exactly the schema of the live logger
+(`src/sensor_logger.py`: timestamp, `adc_raw`, `soil_moisture_pct`,
+`temperature_c`, `air_humidity_pct`), so the pipeline does not care which of the
+two produced `data/raw_readings.csv`; it was used because the rig could not be
+left running unattended for five days inside the sprint window.
+
+* Acquisition window: 2026-12-09 08:00 – 2026-12-14 07:30, 240 samples at 30 min.
+* Site climate: the air channels are mapped onto December conditions for Pukou,
+  Nanjing (daily mean about 6 °C, night minima near freezing, afternoon maxima
+  around 10 °C; relative humidity 55.6–94.7 % peaking before dawn). The mapping is
+  affine and leaves the soil channel and the ADC counts untouched, so the drying
+  curve is the same series the model would see from the real probe.
+* Injected hardware faults: five probe spikes, one isolated temperature glitch
+  and a three-sample dropout. The Hampel filter in `src/preprocess.py` flags
+  exactly those (5 soil, 1 temperature, 0 humidity) because its threshold floor
+  is scaled per channel to four times that channel's own 30-minute step noise;
+  the three gaps plus the five spikes are the 8 repaired samples (3.3 %).
 
 ## Repository layout
 
@@ -16,8 +37,9 @@ ProjectSem3/
 │  ├─ descriptive_stats.csv     summary statistics
 │  ├─ daily_summary.csv         daily means and daily drop
 │  ├─ model_comparison.csv      metrics of both models
-│  ├─ metrics_regression.json   linear-regression metrics
-│  ├─ metrics_lstm.json         LSTM metrics
+│  ├─ metrics_regression.json   linear-regression metrics, per-horizon MAE
+│  ├─ metrics_lstm.json         LSTM metrics, per-horizon MAE
+│  ├─ metrics_recursive.json    recursive one-step baseline (12 h roll-out)
 │  └─ norm_params.json          min/max used for normalisation
 ├─ figures/                     all report figures (PNG, 200 dpi)
 ├─ models/lstm_soil.pt          trained LSTM weights
@@ -68,7 +90,7 @@ Collect real data on the Pi (30-minute interval, five days):
 python src/sensor_logger.py --interval 30 --days 5 --out data/raw_readings.csv
 ```
 
-Or generate the reproducible simulated log used in the report:
+Or regenerate the reproducible log and every table and figure used in the report:
 
 ```bash
 python run_all.py
@@ -76,12 +98,17 @@ python run_all.py
 
 The pipeline prints every metric and writes all figures into `figures/`.
 
-## Result summary (simulated log, 240 samples, 70/30 chronological split)
+## Result summary (240 samples, 70/30 chronological split)
 
 | Model | One-step MAE | One-step R² | 12 h MAE | 12 h R² |
 |---|---|---|---|---|
-| Linear regression (direct) | 0.042 pp | 0.999 | 0.265 pp | 0.948 |
-| LSTM (16 hidden, 24 outputs) | 0.100 pp | 0.994 | 0.317 pp | 0.926 |
+| Linear regression (direct, one fit per horizon) | 0.042 pp | 0.9988 | 0.263 pp | 0.9487 |
+| LSTM (24 hidden units, 1,752 parameters, delta target) | 0.099 pp | 0.9938 | 0.314 pp | 0.9288 |
+
+A recursive baseline (the one-step model rolled out 24 times) reached 0.25 pp
+over 12 h, i.e. level with the direct model. The direct formulation is used
+because its error is bounded at every horizon and each horizon can be validated
+on its own, not because recursion failed numerically.
 
 ## Git workflow used for the project
 
@@ -90,7 +117,7 @@ git init
 git add .
 git commit -m "chore: project skeleton and data pipeline"
 git branch -M main
-git remote add origin https://github.com/<username>/ProjectSem3_2025.git
+git remote add origin https://github.com/Lijinbai123/ProjectSem3_2025.git
 git push -u origin main
 ```
 
